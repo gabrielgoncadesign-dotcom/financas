@@ -1,0 +1,28 @@
+# Mantém o banco do Supabase ativo.
+# O plano gratuito pausa projetos que ficam ~7 dias sem acesso.
+# Este robô do GitHub faz uma consulta simples (só leitura) ao banco a cada 3 dias.
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 12 */3 * *"   # a cada 3 dias, por volta de 9h17 (horário de Brasília)
+  workflow_dispatch:           # permite rodar manualmente pela aba Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar o banco
+        run: |
+          URL="https://inyuulcbfgpuwnzyscig.supabase.co"
+          KEY="sb_publishable_-FCm16AC5xHbCX1IrIRH1A_3CjCcNsk"
+          for tentativa in 1 2 3; do
+            CODIGO=$(curl -s -o /dev/null -w "%{http_code}" \
+              "$URL/rest/v1/financas?select=user_id&limit=1" \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "Tentativa $tentativa: HTTP $CODIGO"
+            if [ "$CODIGO" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "O banco não respondeu. Ele pode estar pausado: entre em supabase.com e clique em Resume project."
+          exit 1
